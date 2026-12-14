@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Algorithms and Data Structures | Joseph McDuffie</title><link rel="stylesheet" href="style.css"></head><body><header><strong>Joseph McDuffie</strong> <span>CS 499 ePortfolio</span><nav><a href="index.html">Self-Assessment</a><a href="code-review.html">Code Review</a><a href="software-design.html">Software Design</a><a href="algorithms.html" class=on>Algorithms</a><a href="databases.html">Databases</a></nav></header><main><h1>Algorithms and Data Structures</h1><p class=sub>ABCU Course Planner (C++, CS 300)</p><p>A growing FNV-1a hash table replaces a fixed 179-bucket one, a prerequisite bug is fixed, circular prerequisites are detected, and the program can print a valid study order.</p><div class=grid><div class="card"><h3>Original code</h3><a class="btn" href="https://github.com/JMcDuffieDEV/JMcDuffieDEV.github.io/tree/main/artifacts/algorithms/original">Browse on GitHub</a> <a href="downloads/algorithms-original.zip">Download zip</a></div><div class="card"><h3>Enhanced code</h3><a class="btn" href="https://github.com/JMcDuffieDEV/JMcDuffieDEV.github.io/tree/main/artifacts/algorithms/enhanced">Browse on GitHub</a> <a href="downloads/algorithms-enhanced.zip">Download zip</a></div></div><h2>Before and after: the hash function</h2><h4>Original</h4><pre><code>unsigned int hash(string courseNumber) {
+    unsigned int sum = 0;
+    for (unsigned int i = 0; i &lt; courseNumber.length(); i++) {
+        sum += (unsigned int)courseNumber[i];
+    }
+    return sum % TABLE_SIZE;
+}</code></pre><h4>Enhanced</h4><pre><code>// FNV-1a, 32 bit. Every character is mixed in with a multiply, so the
+// position of a character matters and not just its value.
+// The cast to unsigned char keeps characters above 127 from turning
+// into negative numbers.
+static std::uint32_t HashKey(const std::string&amp; key) {
+    std::uint32_t hash = 2166136261u;
+    for (std::size_t i = 0; i &lt; key.size(); ++i) {
+        hash ^= static_cast&lt;unsigned char&gt;(key[i]);
+        hash *= 16777619u;
+    }
+    return hash;
+}
+
+// Adds a course. Returns true if it is new, false if it replaced a</code></pre><p><strong>Course outcomes:</strong> 3 and 4 met; 2 counted; 5 partly met.</p><h2>Instructor feedback and what I did with it</h2><blockquote>For the final ePortfolio, consider addressing the remaining CSV parsing and file-size limitations.</blockquote><p>I fixed both. Titles can now contain commas when they are wrapped in double quotes, and a file with more than 100,000 lines is refused. I added tests for each, and all 2,067 checks pass.</p><p>This replaces the two limits my narrative lists as remaining. One smaller limit is left: a quoted field cannot continue onto a second line.</p><h2>Trade-offs</h2><ul><li>A file over the line limit is refused completely. Loading only part of it could separate courses from their prerequisites.</li><li>I wrote a small quoted-field parser instead of adding a CSV library. It keeps the program dependency free but handles less than a full CSV reader.</li><li>The quoting code has not been re-benchmarked, so the timing numbers in my narrative are from before this change.</li></ul><h2>Pseudocode</h2><pre><code># Pseudocode and design trade-offs
+
+## 1. Which hash table design?
+
+| Option | Speed | Memory | Simplicity | Verdict |
+|---|---|---|---|---|
+| **Original:** chaining, 179 fixed buckets, character-sum hash | Fast at first, then each lookup scans a longer and longer chain (longest chain was 2,561 at 100,000 courses). Anagram-like numbers (CSCI301 / CSCI310) always collide. | Small and fixed | Very simple | Fine for 8 courses, does not scale |
+| **Chosen:** chaining, FNV-1a hash, doubles when load factor is over 0.75 | Chains stay short (longest was 6 at 100,000 courses). Rehash cost is spread out, since doubling means each course is moved O(1) times on average. | A little more (spare buckets) | Only slightly more code than the original | Best fit |
+| Open addressing (linear probing) | Fastest in cache terms, but clusters form as it fills, and deleting needs tombstones | Least | More delicate: deleting and resizing are easy to get wrong | Not needed, since this program never deletes |
+| Balanced tree (`std::map`) | O(log n) and keeps courses sorted | Moderate | Simple if the library is used | Gives sorted output for free, but lookups are the main operation here and Project One chose a hash table for that reason |
+
+## 2. HashTable
+
+```
+HashKey(key)
+    hash = 2166136261
+    FOR each character c in key
+        hash = hash XOR (c as unsigned)
+        hash = hash * 16777619        (wraps at 32 bits)
+    RETURN hash
+
+Insert(course)
+    index = HashKey(course.number) MOD bucketCount
+    FOR each existing course in bucket[index]
+        IF existing.number == course.number
+            replace it; RETURN false
+    append course to bucket[index]; count = count + 1
+    IF count / bucketCount &gt; 0.75
+        Rehash(bucketCount * 2)
+    RETURN true
+
+Rehash(newCount)
+    create newCount empty buckets
+    FOR each course in every old bucket
+        move it to bucket[HashKey(course.number) MOD newCount]
+    replace the old buckets with the new ones
+
+Search(number)
+    index = HashKey(number) MOD bucketCount
+    FOR each course in bucket[index]
+        IF course.number == number RETURN it
+    RETURN not found
+```
+
+## 3. LoadCourses (validation and ordering)
+
+```
+LoadCourses(input, table)
+    table.Clear()
+
+    Step 1: parse
+    FOR each non-blank line
+        reject if line is too long
+        split on commas; need course number and title
+        uppercase the course number; reject if not 1-12 letters/digits
+        reject if title is empty, too long, or has control characters
+        FOR each remaining token
+            skip empty ones (trailing commas)
+            uppercase; reject the line if not a valid course number
+            skip repeats
+        reject if more than 10 prerequisites
+        IF course number already seen: warn, later line replaces earlier
+        remember the course in candidates
+
+    Step 2: drop courses whose prerequisites cannot be met
+    FOR each candidate course, FOR each prerequisite p
+        add course to dependents[p]
+        IF p is not a candidate: drop course
+    WHILE there are dropped courses to visit
+        take one; drop every course in dependents[it]     (a queue, so this
+                                                          reaches the whole chain)
+
+    Step 3: circular prerequisites (Kahn&#x27;s algorithm)
+    waitingOn[course] = number of prerequisites
+    ready = min-heap of courses with waitingOn == 0
+    WHILE ready is not empty
+        course = smallest in ready
+        append course to studyOrder
+        FOR each dependent of course
+            waitingOn[dependent] = waitingOn[dependent] - 1
+            IF waitingOn[dependent] == 0 push dependent into ready
+    Any accepted course not in studyOrder is in a cycle or needs one.
+    To name a cycle: from such a course, keep following a prerequisite that
+    is not in studyOrder until a course repeats. The repeat closes the cycle.
+
+    Step 4
+    insert every course in studyOrder into the table
+```
+
+Cost: steps 2 and 3 each visit every course and every prerequisite link once, so
+O(V + E). The original scanned a list for each prerequisite: O(V x E).
+</code></pre><h2>Narrative (as submitted)</h2><p><a href="narratives/algorithms-narrative.docx">Download as Word</a></p><h3>1. The artifact</h3><p>This is the course planner I wrote for CS 300 Project Two in August 2026. It&#x27;s a C++ program for an advisor. You load a CSV file of courses, and the program keeps them in a hash table. Then you can print the whole list in order, or look up one course and see what has to be taken before it. In Project One I chose a hash table because lookups would happen much more often than printing the full list.</p><h3>2. Why I included it and how it was improved</h3><p>I picked this one because it&#x27;s a pure data structures problem, and when I went back to it for my code review I found real flaws that I could measure. It also lets me show something I care about, which is explaining a technical change in plain terms. Saying something is faster isn&#x27;t enough. I want to say how much faster, why, and what it costs.</p><p>I found five problems. The first was the hash function. It added up the character codes, so two course numbers with the same characters in a different order, like CSCI301 and CSCI310, always landed in the same bucket. The second was the table size. It stayed at 179 buckets no matter how many courses I loaded, so the chains just kept getting longer. I replaced the hash with FNV-1a and made the table double in size once it gets about three-quarters full.</p><p>The third problem was a bug. A course could load if its prerequisite was listed in the file, even when that prerequisite had been rejected for being invalid. That left courses nobody could actually take. Now, when a course is rejected, every course that depends on it is rejected too. This also fixed the fourth problem. The old code scanned a whole list to check each prerequisite, which gets slow as the list grows. The new version keeps a map of which courses depend on which, so every course and every link is looked at once.</p><p>The fifth problem was that nothing checked for circular prerequisites. If A needs B and B needs A, nobody can ever take either one, but the old program loaded both. I used Kahn&#x27;s algorithm to catch these. It also produces a valid order to take all the courses in, so I added that as a new menu option. When the program finds a cycle, it shows an example of it.</p><p>Before I picked a design, I compared four hash table options in pseudocode. That file is in the zip. I went with chaining and a growing table because the program never deletes courses, and it was the simplest choice that stays fast. To check my work, I wrote a test file with 2,061 checks and a benchmark that runs the old table and the new one on the same data.</p><div class="scroll"><table><tr><th>Test (single run)</th><th>Original</th><th>Enhanced</th></tr><tr><td>Insert 100,000 courses</td><td>158.84 ms</td><td>33.88 ms</td></tr><tr><td>Search for 100,000 courses</td><td>151.47 ms</td><td>11.91 ms</td></tr><tr><td>Longest chain at 100,000 courses</td><td>2,561</td><td>6</td></tr><tr><td>Validate and load 20,000 courses with prerequisites</td><td>273.85 ms</td><td>35.58 ms</td></tr></table></div><p>The new version isn&#x27;t faster everywhere. With only 200 courses, loading took 0.35 ms instead of 0.04 ms, because it does more checking and the table has to grow a few times. For a department catalog like my 8-course sample file that makes no difference, but I wanted to report it anyway.</p><p>The tests also cover bad input, like an empty file, blank lines, duplicate courses, missing titles, invalid characters, fields that are too long, and Windows line endings. I added limits on what the program will accept from a file as a security measure. A file comes from outside the program, so it shouldn&#x27;t be able to feed in unlimited text or strange characters.</p><h3>3. Course outcomes</h3><p>In Module One I planned to meet outcomes 3, 4 and 5 with this enhancement. I think I met outcome 3 (algorithmic principles and trade-offs). I compared designs, picked one and explained why, replaced the algorithms with ones that scale better, and measured the difference, including the small case where the new version is slower.</p><p>Outcome 4 (techniques, skills and tools) is met for this artifact. I split the logic from the menu so it could be tested without the console, wrote a test suite and benchmark I can rerun, and compile with warnings turned on.</p><p>Outcome 5 (security mindset) is only partly met. I added checks on every field read from the file, and made sure repeated or circular prerequisites can&#x27;t break the table. But the program still doesn&#x27;t limit how many lines a file can have, so a very large file would use a lot of memory.</p><p>I made two changes to my plan. I added the study-order menu option, because the cycle check already produced that order. I also count this milestone toward outcome 2, since I wrote a README, pseudocode and this narrative for people who didn&#x27;t write the code. Outcome 1 is still best covered by my code review video.</p><h3>4. Reflection on the process</h3><p>The biggest thing I learned was to prove a bug before fixing it. I wrote a test showing that CSCI301 and CSCI310 collide under the old hash before I touched the hash. I also ran the original program on a file with a missing prerequisite to watch it load courses it shouldn&#x27;t have.</p><p>When my new tests passed on the first try, I got suspicious. I wanted to know the tests were checking something real, so I ran the original program on the same file. It loaded 7 courses, including two that depended on a rejected course, plus a circular chain. The new version loaded only the 2 courses that can actually be taken. That told me the tests were describing the bug and not just agreeing with my code.</p><p>The prerequisite bug taught me the most. The original idea was fine: a first pass collects every course number. But it checked the wrong thing. It asked whether a course appeared in the file, when it should have asked whether the course actually loaded. To fix it, I had to think of the courses as a graph, where removing one course can remove a whole chain. A queue handles that cleanly.</p><p>Cycle detection was the hardest part. I chose Kahn&#x27;s algorithm over a recursive search because it builds the study order at the same time, and it can&#x27;t run out of stack space. I tested that with a chain of 20,000 courses. The harder question was what to do with courses that depend on a cycle without being part of it. I decided to reject them too, since nobody could finish their prerequisites. Showing an example cycle took one more idea. Every course left over has at least one prerequisite that never got placed, so if you keep following that link, you have to eventually reach a course you&#x27;ve already seen.</p><p>The benchmark also changed how I think about performance claims. I expected the new version to win everywhere, and it didn&#x27;t at small sizes. I kept that in the report, because I think a claim is easier to trust when it says where it stops being true.</p><p>Two limits remain. Titles can&#x27;t contain commas, because the file is split on every comma, and there&#x27;s no cap on the number of lines. Both are noted in the README.</p><h3>Files in the zip</h3><p>The original folder has the program as I turned it in for CS 300. The enhanced folder has the updated program, the tests, the benchmark and its results, the pseudocode, the README and two sample CSV files. Build instructions are in the README.</p></main></body></html>

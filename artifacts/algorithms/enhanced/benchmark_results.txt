@@ -1,0 +1,16 @@
+Hash table: insert every course, then search for every course
+courses  version     insert (ms)   search (ms)   longest chain   
+200      original    0.03          0.01          8               
+         enhanced    0.09          0.01          3               
+2000     original    0.27          0.13          58              
+         enhanced    0.43          0.06          5               
+20000    original    7.35          6.64          522             
+         enhanced    4.09          0.84          6               
+100000   original    158.84        151.47        2561            
+         enhanced    33.88         11.91         6               
+
+Loading and validating prerequisites (original scan vs new LoadCourses)
+courses  original (ms)     enhanced (ms)     
+200      0.04              0.35              
+2000     3.08              3.11              
+20000    273.85            35.58             

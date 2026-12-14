@@ -1,0 +1,1 @@
+Claude (Anthropic) was utilized as an auxiliary learning tool for course comprehension and self-assessment. Specifically, the AI was used to review assignment instructions and evaluate my completed draft against the provided rubric to verify that all required elements were thoroughly satisfied.

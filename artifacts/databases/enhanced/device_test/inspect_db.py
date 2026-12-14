@@ -1,0 +1,10 @@
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+print("user_version        :", c.execute("PRAGMA user_version").fetchone()[0])
+print("events              :", c.execute("SELECT COUNT(*) FROM events").fetchone()[0])
+print("past events marked sent (expect 5):", c.execute("SELECT COUNT(*) FROM events WHERE sms_sent=1").fetchone()[0])
+print("first/last title    :", c.execute("SELECT title FROM events ORDER BY _id LIMIT 1").fetchone()[0], "/", c.execute("SELECT title FROM events ORDER BY _id DESC LIMIT 1").fetchone()[0])
+print("users columns       :", [r[1] for r in c.execute("PRAGMA table_info(users)")])
+print("user row            :", c.execute("SELECT _id, username, substr(password_hash,1,12)||'...', iterations, failed_attempts, locked_until FROM users").fetchall())
+print("indexes             :", [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'")])
+print("integrity           :", c.execute("PRAGMA integrity_check").fetchone()[0])

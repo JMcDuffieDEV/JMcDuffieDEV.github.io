@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Event Tracker</string>
+
+    <!-- Login screen -->
+    <string name="login_tagline">Stay on top of every event.</string>
+    <string name="label_username">Username</string>
+    <string name="label_password">Password</string>
+    <string name="label_confirm_password">Confirm password</string>
+    <string name="action_sign_in">Sign In</string>
+    <string name="action_create_account">Create Account</string>
+    <string name="prompt_new_here">New here?</string>
+    <string name="prompt_have_account">Already have an account?</string>
+    <string name="action_register_toggle">Register</string>
+    <string name="action_signin_toggle">Sign In instead</string>
+
+    <!-- Main / Event grid screen -->
+    <string name="title_your_events">Your Events</string>
+    <string name="action_logout">Log out</string>
+    <string name="action_notifications">Notification settings</string>
+    <string name="action_new_event">New Event</string>
+    <string name="label_today">TODAY</string>
+    <string name="action_edit_event">Edit event</string>
+    <string name="action_delete_event">Delete event</string>
+    <string name="empty_state_title">No events yet</string>
+    <string name="empty_state_subtitle">Tap \"New Event\" to schedule your first one.</string>
+
+    <!-- Add / Edit event dialog -->
+    <string name="title_new_event">New Event</string>
+    <string name="title_edit_event">Edit Event</string>
+    <string name="label_event_title">Event title</string>
+    <string name="label_date">Date</string>
+    <string name="label_time">Time</string>
+    <string name="label_description">Description (optional)</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="hint_pick_date">Select date</string>
+    <string name="hint_pick_time">Select time</string>
+
+    <!-- SMS Notifications screen -->
+    <string name="title_sms_notifications">SMS Reminders</string>
+    <string name="sms_explainer_title">Never miss an event</string>
+    <string name="sms_explainer_body">Turn on SMS reminders and Event Tracker will text you on the day each event is happening. You can turn this off anytime.</string>
+    <string name="action_enable_sms">Enable SMS Reminders</string>
+    <string name="action_disable_sms">Turn Off SMS Reminders</string>
+    <string name="status_permission_granted">SMS reminders are enabled. We\'ll text you on the day of each event.</string>
+    <string name="status_permission_denied">SMS reminders are off. Event Tracker will keep working normally, just without text alerts.</string>
+    <string name="status_permission_unknown">We\'ll ask for SMS permission so we can text you event-day reminders.</string>
+    <string name="rationale_permission">Event Tracker needs SMS permission only to send you a text on the day of your event. Nothing else is sent.</string>
+
+    <!-- Validation messages -->
+    <string name="error_username_required">Enter a username</string>
+    <string name="error_password_required">Enter a password</string>
+    <string name="error_invalid_credentials">Login failed. Check your username and password, or wait a few minutes and try again.</string>
+    <string name="error_username_taken">That username is already taken</string>
+    <string name="error_passwords_dont_match">Passwords do not match</string>
+    <string name="error_password_too_short">Password must be at least %1$d characters</string>
+    <string name="error_password_too_long">Password must be %1$d characters or fewer</string>
+    <string name="error_username_invalid">Username must be 1 to %1$d characters</string>
+    <string name="error_phone_required">Enter the phone number to text</string>
+    <string name="label_phone_number">Phone number for reminders</string>
+    <string name="error_title_required">Enter a title</string>
+    <string name="error_title_too_long">Title must be %1$d characters or fewer</string>
+    <string name="error_description_too_long">Description must be %1$d characters or fewer</string>
+    <string name="error_date_invalid">That date isn\'t valid</string>
+    <string name="error_time_invalid">That time isn\'t valid</string>
+    <string name="error_phone_invalid">Enter a valid phone number (7 to 15 digits)</string>
+    <string name="error_event_invalid">Please fix the highlighted event details and try again</string>
+    <string name="error_event_save_failed">The event could not be saved. Please try again.</string>
+    <string name="error_event_delete_failed">The event could not be deleted. Please try again.</string>
+</resources>

@@ -1,0 +1,49 @@
+1. Upgrading from version 1 keeps all data
+  PASS  original upgrade really did wipe the data (the problem being fixed)
+  PASS  same number of users (3)
+  PASS  same number of events (1200)
+  PASS  every user row identical (id, name, hash, salt)
+  PASS  every event row identical, column for column
+  PASS  old users get iterations=10000 (what their hashes used), 0 failures, not locked
+  PASS  integrity_check is ok
+  PASS  no foreign key violations
+  PASS  deleting a user still cascades to their events
+2. Migrated database has the same shape as a fresh install
+  PASS  columns, types, defaults and indexes match a fresh install
+  PASS  the index exists
+3. A failed migration rolls back completely
+  PASS  the schema is exactly what it was before
+  PASS  all data is still there
+4. SQL injection
+  PASS  5 injection strings bound as parameters match no one
+  PASS  users table untouched afterwards
+  PASS  (for contrast) the same string joined into the SQL text WOULD log in as someone
+  PASS  no value is ever joined into SQL text (only $COL_/$TABLE_ constants)
+  PASS  the repositories filter with ? placeholders (7 conditions found)
+  PASS  DatabaseHelper only runs statements read from the .sql assets
+5. Both event queries use the index
+      list events    before: SCAN events | USE TEMP B-TREE FOR ORDER BY
+      list events    after : SEARCH events USING INDEX idx_events_user_start (user_id=?)
+      due reminders  before: SCAN events | USE TEMP B-TREE FOR ORDER BY
+      due reminders  after : SEARCH events USING INDEX idx_events_user_start (user_id=? AND start_millis>? AND start_millis<?)
+  PASS  before: both queries scanned the whole table
+  PASS  after: list-events query searches the index (and no longer sorts)
+  PASS  after: reminder query searches the index with the date range
+6. Reminder lookup speed (desktop SQLite, one user, median of 9 runs)
+      rows in    original         milestone 2      new, no index      new + index     
+      table      (ms)             (ms)             (ms)               (ms)            
+      10000      2.398            1.622            0.304              0.005           
+      100000     4.422            3.684            2.387              0.005           
+      500000     15.035           13.553           12.029             0.005           
+  PASS  all four versions return the same due events (3 per user)
+  PASS  new + index is faster than the original at every size
+      at 500000 rows: original 15.03 ms -> new + index 0.005 ms (3268x faster)
+  PASS  new + index time barely changes as the table grows 50x (index, not scan)
+7. What the stronger password hashing costs (desktop OpenSSL, not a phone)
+        10000 rounds:      2.1 ms per guess
+       310000 rounds:     64.5 ms per guess
+       600000 rounds:    124.2 ms per guess
+      an attacker with a stolen database now needs about 31x longer per guess
+  PASS  310,000 rounds costs roughly 31x the old setting (between 20x and 45x)
+
+26 passed, 0 failed
